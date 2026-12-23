@@ -21,6 +21,20 @@ def info():
     except Exception as e:
         return jsonify(error=str(e)),400
 
+@app.route("/search", methods=["POST"])
+def search():
+    q = request.json.get("q","").strip()
+    if not q: return jsonify(error="no query"),400
+    try:
+        with yt_dlp.YoutubeDL({"quiet":True,"extract_flat":True}) as y:
+            d = y.extract_info("ytsearch15:"+q, download=False)
+        out=[]
+        for e in d.get("entries",[]):
+            if e: out.append({"title":e.get("title"),"url":"https://www.youtube.com/watch?v="+e.get("id",""),"thumb":(e.get("thumbnails") or [{}])[-1].get("url"),"duration":e.get("duration"),"channel":e.get("channel") or e.get("uploader")})
+        return jsonify(results=out)
+    except Exception as e:
+        return jsonify(error=str(e)),400
+
 @app.route("/download", methods=["POST"])
 def download():
     url = request.json.get("url","").strip()
