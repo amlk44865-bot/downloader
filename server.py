@@ -9,7 +9,7 @@ os.makedirs("downloads", exist_ok=True)
 BASE = {
     "quiet": True,
     "noplaylist": True,
-    "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
+    "extractor_args": {"youtube": {"player_client": ["android_vr", "tv", "ios"]}},
 }
 
 @app.route("/")
@@ -49,20 +49,19 @@ def download():
     opts = dict(BASE)
     opts["outtmpl"] = f"downloads/{name}.%(ext)s"
     if quality.startswith("mp3"):
-        bitrate = quality.split("_")[1] if "_" in quality else "128"
-        opts["format"] = "bestaudio/best"
-        opts["postprocessors"] = [{"key":"FFmpegExtractAudio","preferredcodec":"mp3","preferredquality":bitrate}]
+        opts["format"] = "bestaudio[ext=m4a]/bestaudio/best"
     else:
         opts["format"] = f"best[height<={quality}][ext=mp4]/best[height<={quality}]/best"
-        opts["merge_output_format"] = "mp4"
     try:
         with yt_dlp.YoutubeDL(opts) as y:
             d = y.extract_info(url, download=True)
             path = y.prepare_filename(d)
-            if quality.startswith("mp3"):
-                path = os.path.splitext(path)[0]+".mp3"
-            elif not os.path.exists(path):
-                path = os.path.splitext(path)[0]+".mp4"
+        if not os.path.exists(path):
+            for ext in [".m4a",".mp4",".webm",".mp3"]:
+                p = os.path.splitext(path)[0]+ext
+                if os.path.exists(p):
+                    path = p
+                    break
         return send_file(path, as_attachment=True)
     except Exception as e:
         return jsonify(error=str(e)),400
